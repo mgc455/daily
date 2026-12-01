@@ -1,4 +1,6 @@
-# 拾光手账 — GitHub Pages 个人记录与自我介绍网站
+# 拾光手账 — 个人日常记录与自我介绍网站
+
+> 🌐 **在线访问入口：[点击直接进入网站 → https://mgc455.github.io/daily/](https://mgc455.github.io/daily/)**
 
 这是一个**零服务器、零构建步骤、直接托管在 GitHub Pages** 上的个人数字手账网站。
 
