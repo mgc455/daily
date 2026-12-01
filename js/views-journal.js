@@ -23,12 +23,31 @@ window.ViewsJournal = (() => {
     return `<span class="energy-dots" title="精力 ${n}/5">${Array.from({ length: 5 }, (_, i) => `<span class="energy-dot ${i < n ? 'is-on' : ''}"></span>`).join('')}</span>`;
   }
 
+  function getPlanDaysAhead(dateStr) {
+    if (!dateStr) return 0;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const target = new Date(`${dateStr}T00:00:00`);
+    if (Number.isNaN(target.getTime())) return 0;
+    return Math.round((target - today) / 86400000);
+  }
+
   function renderJournal(state) {
-    const { allEntries, filters, auth, vaultLockedCount } = state;
+    const { allEntries, filters, auth, vaultLockedCount, heatmapYear } = state;
     const stats = window.JournalCharts.computeStats(allEntries);
+    const curYear = new Date().getFullYear();
+    const yearSet = new Set([curYear + 1, curYear, curYear - 1, curYear - 2]);
+    for (const e of allEntries) {
+      const y = Number(String(e.date || '').slice(0, 4));
+      if (y >= 2000 && y <= curYear + 10) yearSet.add(y);
+    }
+    const years = [...yearSet].sort((a, b) => b - a);
 
     const allTags = [...new Set(allEntries.flatMap((e) => e.tags || []))];
     const filtered = allEntries.filter((e) => {
+      const daysAhead = getPlanDaysAhead(e.date);
+      if (filters.timeScope === 'past' && daysAhead > 0) return false;
+      if (filters.timeScope === 'plan' && daysAhead <= 0) return false;
       if (filters.mood !== 'all' && e.mood !== filters.mood) return false;
       if (filters.tag !== 'all' && !(e.tags || []).includes(filters.tag)) return false;
       if (filters.visibility === 'public' && e.isPrivate) return false;
@@ -49,10 +68,19 @@ window.ViewsJournal = (() => {
       <section class="view-section">
         <div class="section-head">
           <div>
-            <span class="section-kicker">Daily Journal</span>
-            <h1 class="section-title">每日记录与状态轨迹</h1>
+            <span class="section-kicker">Daily Journal & Plans</span>
+            <h1 class="section-title">每日记录 · 往日补记 · 未来计划</h1>
           </div>
-          ${auth ? `<button class="btn btn-primary" data-action="new-entry">＋ 写今日记录</button>` : ''}
+          ${
+            auth
+              ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" data-action="new-entry-past">📅 写往日 / 未来计划</button>
+                <button class="btn btn-primary" data-action="new-entry">＋ 写今日记录</button>
+              </div>
+            `
+              : ''
+          }
         </div>
 
         ${
@@ -71,10 +99,16 @@ window.ViewsJournal = (() => {
         <div class="grid-home" style="margin-bottom:20px">
           <div class="paper-card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-              <strong class="font-serif" style="font-size:16px">近一年活跃热力图</strong>
-              <span style="font-size:12.5px;color:var(--ink-muted)">共记录 ${stats.activeDays} 天 · 连续 ${stats.streak} 天 · 平均精力 ${stats.avgEnergy}/5</span>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <strong class="font-serif" style="font-size:16px">${heatmapYear === 'recent' ? '近一年活跃热力图' : `${heatmapYear} 年活跃热力图`}</strong>
+                <select class="select" id="heatmap-year-select" style="padding:3px 8px;font-size:12px" aria-label="切换热力图年份">
+                  <option value="recent" ${heatmapYear === 'recent' ? 'selected' : ''}>近一年</option>
+                  ${years.map((y) => `<option value="${y}" ${String(heatmapYear) === String(y) ? 'selected' : ''}>${y} 年</option>`).join('')}
+                </select>
+              </div>
+              <span style="font-size:12.5px;color:var(--ink-muted)">已记录 ${stats.activeDays} 天 · 连续 ${stats.streak} 天${stats.plannedCount ? ` · 未来计划 ${stats.plannedCount} 项` : ''}</span>
             </div>
-            ${window.JournalCharts.renderHeatmap(allEntries, 52)}
+            ${window.JournalCharts.renderHeatmap(allEntries, 52, heatmapYear, Boolean(auth))}
           </div>
           <div class="paper-card">
             <div style="margin-bottom:12px">
@@ -97,6 +131,11 @@ window.ViewsJournal = (() => {
 
         <div class="filter-bar">
           <input class="input search-input" type="search" id="journal-search" placeholder="搜索标题、正文、标签或日期…" value="${esc(filters.query)}" />
+          <select class="select" id="journal-time-filter" aria-label="按时间维度筛选">
+            <option value="all" ${filters.timeScope === 'all' ? 'selected' : ''}>全部（含计划）</option>
+            <option value="past" ${filters.timeScope === 'past' ? 'selected' : ''}>今日与往日记录</option>
+            <option value="plan" ${filters.timeScope === 'plan' ? 'selected' : ''}>未来计划 (${stats.plannedCount})</option>
+          </select>
           <select class="select" id="journal-mood-filter" aria-label="按心情筛选">
             <option value="all">全部心情</option>
             ${window.JOURNAL_META.moods
@@ -116,7 +155,8 @@ window.ViewsJournal = (() => {
           }
           ${
             filters.date
-              ? `<button class="btn btn-sm" data-action="clear-date-filter">日期: ${esc(filters.date)} ✕</button>`
+              ? `<button class="btn btn-sm" data-action="clear-date-filter">日期: ${esc(filters.date)} ✕</button>
+                 ${auth ? `<button class="btn btn-primary btn-sm" data-action="new-entry-date" data-date="${esc(filters.date)}">＋ 写 ${esc(filters.date)}</button>` : ''}`
               : ''
           }
         </div>
@@ -144,8 +184,10 @@ window.ViewsJournal = (() => {
                     const dp = formatDateParts(e.date);
                     const mood = getMood(e.mood);
                     const words = window.MarkdownEngine.countWords(e.content);
+                    const daysAhead = getPlanDaysAhead(e.date);
+                    const isPlan = daysAhead > 0;
                     return `
-                      <article class="paper-card is-interactive entry-card" data-open-entry="${esc(e.id)}">
+                      <article class="paper-card is-interactive entry-card${isPlan ? ' is-planned' : ''}" data-open-entry="${esc(e.id)}">
                         <div class="entry-date-col">
                           <span class="entry-day">${esc(dp.day)}</span>
                           <span class="entry-ym">${esc(dp.ym)}</span>
@@ -154,6 +196,7 @@ window.ViewsJournal = (() => {
                         <div>
                           <div class="entry-title-row">
                             <h2 class="entry-title">${esc(e.title)}</h2>
+                            ${isPlan ? `<span class="badge-plan">🗓 未来计划 · 还有 ${daysAhead} 天</span>` : ''}
                             ${e.pinned ? `<span class="badge-pinned">置顶</span>` : ''}
                             ${e.isPrivate ? `<span class="badge-private">🔒 私密加密</span>` : ''}
                           </div>
@@ -270,5 +313,5 @@ window.ViewsJournal = (() => {
     `;
   }
 
-  return { renderJournal, renderReviews, getMood, renderEnergyDots };
+  return { renderJournal, renderReviews, getMood, renderEnergyDots, getPlanDaysAhead };
 })();

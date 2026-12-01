@@ -47,15 +47,21 @@ window.ModalStudio = (() => {
             </div>
           </div>
 
-          <div class="form-grid" style="grid-template-columns:2fr 1fr 1fr;margin-bottom:10px">
+          <div class="form-grid" style="grid-template-columns:1.8fr 1.5fr 1fr;margin-bottom:10px">
             <label class="field">
               <span class="field-label">标题</span>
-              <input class="input" name="title" required placeholder="给今天起一个温柔的标题…" value="${esc(draft.title || '')}" />
+              <input class="input" name="title" required placeholder="给这一天起一个温柔的标题…" value="${esc(draft.title || '')}" />
             </label>
-            <label class="field">
-              <span class="field-label">日期</span>
-              <input class="input" type="date" name="date" required value="${esc(draft.date || todayIso())}" />
-            </label>
+            <div class="field">
+              <span class="field-label">日期（过去 / 今天 / 未来计划均可）</span>
+              <div style="display:flex;gap:5px;align-items:center">
+                <input class="input" style="flex:1;min-width:130px" id="studio-date-input" type="date" name="date" required value="${esc(draft.date || todayIso())}" />
+                <button type="button" class="btn btn-sm" data-quick-date="-1" title="设为昨天">昨</button>
+                <button type="button" class="btn btn-sm" data-quick-date="0" title="设为今天">今</button>
+                <button type="button" class="btn btn-sm" data-quick-date="1" title="设为明天（计划）">明</button>
+              </div>
+              <span id="studio-date-hint" style="font-size:11.5px;color:var(--sage);min-height:16px"></span>
+            </div>
             <label class="field">
               <span class="field-label">天气 / 地点（可选）</span>
               <input class="input" name="weather" placeholder="如：晴 · 微风" value="${esc(draft.weather || '')}" />

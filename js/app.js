@@ -12,7 +12,8 @@
     vaultLockedCount: 0,
     reviews: [],
     allEntries: [],
-    filters: { query: '', mood: 'all', tag: 'all', visibility: 'all', date: '' },
+    filters: { query: '', mood: 'all', tag: 'all', visibility: 'all', timeScope: 'all', date: '' },
+    heatmapYear: 'recent',
     reviewFilter: 'all'
   };
 
@@ -120,10 +121,36 @@
     $('#modal-root').innerHTML = '';
   }
 
+  function offsetDateIso(offsetDays) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function updateStudioDateHint() {
+    const input = $('#studio-date-input');
+    const hint = $('#studio-date-hint');
+    if (!input || !hint) return;
+    const days = window.ViewsJournal.getPlanDaysAhead(input.value);
+    if (days > 0) {
+      hint.textContent = `✨ 未来日期（${days} 天后）：将自动标为「未来计划」，到期自动转为当日记录`;
+      hint.style.color = 'var(--sage)';
+    } else if (days < 0) {
+      hint.textContent = `🕰 往日补记（${Math.abs(days)} 天前）`;
+      hint.style.color = 'var(--ink-muted)';
+    } else {
+      hint.textContent = '☀ 今天';
+      hint.style.color = 'var(--accent)';
+    }
+  }
+
   function syncStudioPreview() {
     const ta = $('#studio-textarea');
     const preview = $('#studio-preview');
     const counter = $('#studio-word-count');
+    updateStudioDateHint();
+    const dateInput = $('#studio-date-input');
+    if (dateInput) dateInput.oninput = updateStudioDateHint;
     if (!ta || !preview) return;
     const update = () => {
       preview.innerHTML = window.MarkdownEngine.render(ta.value) || '<p style="color:var(--ink-muted)">右侧将实时预览你的 Markdown 排版效果…</p>';
@@ -184,9 +211,34 @@
 
     const heatCell = e.target.closest('.heatmap-cell');
     if (heatCell && heatCell.dataset.date) {
+      const cellDate = heatCell.dataset.date;
+      const hasEntry = heatCell.dataset.hasEntry === '1';
+      if (state.auth && !hasEntry) {
+        const isFuture = window.ViewsJournal.getPlanDaysAhead(cellDate) > 0;
+        showModal(
+          window.ModalStudio.renderEntryStudio(
+            {
+              date: cellDate,
+              content: isFuture ? '### 计划清单\n- [ ] \n- [ ] \n\n### 期待与提醒\n' : ''
+            },
+            state.auth
+          )
+        );
+        return;
+      }
       state.view = 'journal';
-      state.filters.date = state.filters.date === heatCell.dataset.date ? '' : heatCell.dataset.date;
+      state.filters.date = state.filters.date === cellDate ? '' : cellDate;
       render();
+      return;
+    }
+
+    const quickDateBtn = e.target.closest('[data-quick-date]');
+    if (quickDateBtn) {
+      const input = $('#studio-date-input');
+      if (input) {
+        input.value = offsetDateIso(Number(quickDateBtn.dataset.quickDate || 0));
+        updateStudioDateHint();
+      }
       return;
     }
 
@@ -262,7 +314,19 @@
     if (action === 'open-auth') showModal(window.ModalOwner.renderAuthModal(state));
     else if (action === 'clear-date-filter') { state.filters.date = ''; render(); }
     else if (action === 'new-entry') showModal(window.ModalStudio.renderEntryStudio({}, state.auth));
-    else if (action === 'new-entry-prompt') showModal(window.ModalStudio.renderEntryStudio({ content: `> ${actionEl.dataset.prompt}\n\n` }, state.auth));
+    else if (action === 'new-entry-past') {
+      showModal(window.ModalStudio.renderEntryStudio({ date: offsetDateIso(-1) }, state.auth));
+      setTimeout(() => $('#studio-date-input')?.focus(), 40);
+    } else if (action === 'new-entry-date') {
+      const d = actionEl.dataset.date;
+      const isFuture = window.ViewsJournal.getPlanDaysAhead(d) > 0;
+      showModal(
+        window.ModalStudio.renderEntryStudio(
+          { date: d, content: isFuture ? '### 计划清单\n- [ ] \n- [ ] \n' : '' },
+          state.auth
+        )
+      );
+    } else if (action === 'new-entry-prompt') showModal(window.ModalStudio.renderEntryStudio({ content: `> ${actionEl.dataset.prompt}\n\n` }, state.auth));
     else if (action === 'edit-entry') {
       const item = state.allEntries.find((x) => x.id === actionEl.dataset.id);
       if (item) showModal(window.ModalStudio.renderEntryStudio(item, state.auth));
@@ -340,6 +404,8 @@
   document.addEventListener('change', async (e) => {
     if (e.target.id === 'journal-mood-filter') { state.filters.mood = e.target.value; render(); }
     else if (e.target.id === 'journal-vis-filter') { state.filters.visibility = e.target.value; render(); }
+    else if (e.target.id === 'journal-time-filter') { state.filters.timeScope = e.target.value; render(); }
+    else if (e.target.id === 'heatmap-year-select') { state.heatmapYear = e.target.value; render(); }
     else if (e.target.id === 'studio-image-upload' && e.target.files?.[0]) {
       const file = e.target.files[0];
       try {

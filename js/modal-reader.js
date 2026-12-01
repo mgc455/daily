@@ -5,12 +5,14 @@ window.ModalReader = (() => {
   function renderEntryReader(entry, auth) {
     const mood = window.ViewsJournal.getMood(entry.mood);
     const words = window.MarkdownEngine.countWords(entry.content);
+    const daysAhead = window.ViewsJournal.getPlanDaysAhead(entry.date);
     return `
       <div class="modal-backdrop" data-close-modal="backdrop">
         <article class="modal-panel" role="dialog" aria-modal="true" aria-label="${esc(entry.title)}">
           <div class="modal-head">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink-muted)">
               <span style="font-family:var(--font-mono)">${esc(entry.date)}</span>
+              ${daysAhead > 0 ? `<span class="badge-plan">🗓 未来计划 · 还有 ${daysAhead} 天</span>` : ''}
               <span>·</span>
               <span style="color:${mood.color};font-weight:500">${mood.symbol} ${mood.label}</span>
               <span>·</span>
