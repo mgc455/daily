@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>拾光手账 — 个人日常记录与自我沉淀</title>
+  <meta name="description" content="托管于 GitHub Pages 的个人手账网站：记录每天的微光、阶段复盘与自我介绍。" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23b5543a'/><text x='32' y='43' font-size='32' text-anchor='middle' fill='%23fffdf9' font-family='serif'>拾</text></svg>" />
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/overlays.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" data-nav="home" aria-label="返回主页">
+        <span class="brand-seal" id="brand-seal">屿</span>
+        <span>
+          <span class="brand-title" id="brand-title">拾光手账</span>
+          <span class="brand-sub" id="brand-sub">记录每一天的微光、思考与成长轨迹</span>
+        </span>
+      </button>
+
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-btn is-active" data-nav="home">主页 · 关于我</button>
+        <button class="nav-btn" data-nav="journal">每日记录</button>
+        <button class="nav-btn" data-nav="reviews">阶段总结</button>
+        <button class="nav-btn" data-nav="now">此刻 · 目标</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-icon" id="theme-toggle" title="切换深浅色模式" aria-label="切换深浅色模式">☾</button>
+        <button class="btn btn-sm" id="auth-trigger" data-action="open-auth">🔒 主人登录</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="owner-banner hidden" id="owner-banner">
+    <div class="owner-banner-inner">
+      <div class="owner-banner-left">
+        <span class="status-dot" id="owner-status-dot"></span>
+        <span id="owner-status-text">已登录编辑模式</span>
+      </div>
+      <div class="owner-banner-actions">
+        <button class="btn btn-primary btn-sm" data-action="new-entry">＋ 写今日记录</button>
+        <button class="btn btn-sm" data-action="new-review" data-review-type="weekly">＋ 阶段总结</button>
+        <button class="btn btn-ghost btn-sm" data-action="logout">退出</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="page-main" id="app-main">
+    <div class="empty-state">正在展开手账纸页…</div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span id="footer-owner">© 2026 拾光手账 · Powered by GitHub Pages</span>
+      <span>公开只读展示 · 仅仓库主人登录后可在线编辑</span>
+    </div>
+  </footer>
+
+  <div id="modal-root"></div>
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script src="./js/seed.js"></script>
+  <script src="./js/crypto.js"></script>
+  <script src="./js/markdown.js"></script>
+  <script src="./js/github.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/views-home.js"></script>
+  <script src="./js/views-journal.js"></script>
+  <script src="./js/modal-reader.js"></script>
+  <script src="./js/modal-studio.js"></script>
+  <script src="./js/modal-owner.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

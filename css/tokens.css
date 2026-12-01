@@ -1,0 +1,150 @@
+/* Theme Tokens & Base Reset — Warm Paper Editorial Journal */
+:root {
+  --bg-page: #f7f3eb;
+  --bg-surface: #fffdf9;
+  --bg-subtle: #f1ebe0;
+  --bg-elevated: #ffffff;
+  --bg-glass: rgba(247, 243, 235, 0.86);
+
+  --ink-primary: #241f1a;
+  --ink-secondary: #62584d;
+  --ink-muted: #968b7e;
+  --ink-inverse: #fffdf9;
+
+  --accent: #b5543a;
+  --accent-hover: #9c442d;
+  --accent-soft: rgba(181, 84, 58, 0.11);
+  --sage: #4f6f58;
+  --sage-soft: rgba(79, 111, 88, 0.13);
+  --gold: #c7933e;
+  --gold-soft: rgba(199, 147, 62, 0.14);
+  --danger: #b43c3c;
+
+  --border: rgba(68, 56, 42, 0.11);
+  --border-strong: rgba(68, 56, 42, 0.22);
+
+  --heat-0: #ebe4d7;
+  --heat-1: #cde0cf;
+  --heat-2: #8fb897;
+  --heat-3: #5b8b67;
+  --heat-4: #386245;
+
+  --shadow-xs: 0 1px 2px rgba(45, 34, 22, 0.04);
+  --shadow-sm: 0 4px 14px rgba(45, 34, 22, 0.05);
+  --shadow-md: 0 12px 32px rgba(45, 34, 22, 0.09);
+  --shadow-lg: 0 24px 56px rgba(30, 22, 14, 0.16);
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  --max-width: 1080px;
+  --transition: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  --bg-page: #181614;
+  --bg-surface: #221f1c;
+  --bg-subtle: #2b2723;
+  --bg-elevated: #27231f;
+  --bg-glass: rgba(24, 22, 20, 0.86);
+
+  --ink-primary: #efe9df;
+  --ink-secondary: #b5aba0;
+  --ink-muted: #82786d;
+  --ink-inverse: #181614;
+
+  --accent: #d87459;
+  --accent-hover: #e5866c;
+  --accent-soft: rgba(216, 116, 89, 0.16);
+  --sage: #73a07f;
+  --sage-soft: rgba(115, 160, 127, 0.16);
+  --gold: #dfb15f;
+  --gold-soft: rgba(223, 177, 95, 0.16);
+  --danger: #de6666;
+
+  --border: rgba(245, 236, 222, 0.09);
+  --border-strong: rgba(245, 236, 222, 0.2);
+
+  --heat-0: #2b2723;
+  --heat-1: #2b4133;
+  --heat-2: #3b6348;
+  --heat-3: #568c67;
+  --heat-4: #7ec193;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(181, 84, 58, 0.045), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(79, 111, 88, 0.05), transparent 40%);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.7;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+h1, h2, h3, h4, .font-serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+
+p {
+  margin: 0 0 0.85em;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  transition: color var(--transition), opacity var(--transition);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.hidden {
+  display: none !important;
+}
