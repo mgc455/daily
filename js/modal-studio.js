@@ -17,7 +17,7 @@ window.ModalStudio = (() => {
           <button type="button" class="tool-btn" data-md-insert="> 引用内容\n">引用</button>
           <button type="button" class="tool-btn" data-md-insert="- [ ] 待办事项\n">清单</button>
           <button type="button" class="tool-btn" data-md-insert="\`\`\`\n代码\n\`\`\`\n">代码</button>
-          <label class="tool-btn" style="cursor:pointer" title="上传图片到仓库并插入">
+          <label class="tool-btn" style="cursor:pointer" title="暂存图片；保存公开内容时上传">
             🖼 插图
             <input type="file" id="studio-image-upload" accept="image/*" class="hidden" />
           </label>
@@ -173,7 +173,7 @@ window.ModalStudio = (() => {
             </label>
           </div>
 
-          ${renderToolbar(`<button type="button" class="btn btn-sm" id="btn-pull-recent-entries">📋 插入近期日记提要</button>`)}
+          ${renderToolbar(`<button type="button" class="btn btn-sm" id="btn-pull-recent-entries">📋 插入近期公开日记提要</button>`)}
           <div class="studio-split">
             <textarea class="studio-editor" id="studio-textarea" name="content" required>${esc(draft.content || window.JOURNAL_META.reviewTypes[type].template)}</textarea>
             <div class="studio-preview prose" id="studio-preview"></div>

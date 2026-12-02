@@ -18,6 +18,23 @@
   };
 
   const $ = (sel) => document.querySelector(sel);
+  // Draft images belong to one editor. Closing it discards its staged files.
+  const draftImages = new WeakMap();
+  let nextDraftImageId = 0;
+  let studioSaving = false;
+
+  async function resolveDraftImages(form, content, isPrivate) {
+    const images = (draftImages.get(form) || []).filter(({ marker }) => content.includes(marker));
+    if (isPrivate && images.length) {
+      throw new Error('私密日记不支持上传图片。请删除正文里的待上传图片标记，再保存。');
+    }
+    for (const image of images) {
+      // Keep completed uploads for a retry if the following save fails.
+      if (!image.url) ({ url: image.url } = await window.GitHubStore.uploadImage(state.auth, image.file));
+      content = content.replaceAll(image.marker, () => `![插图](${image.url})`);
+    }
+    return content;
+  }
 
   function toast(msg, type = 'info') {
     const stack = $('#toast-stack');
@@ -196,6 +213,10 @@
 
   // Click delegation
   document.addEventListener('click', async (e) => {
+    if (studioSaving) {
+      e.preventDefault();
+      return;
+    }
     const nav = e.target.closest('[data-nav]');
     if (nav) {
       state.view = nav.dataset.nav;
@@ -288,12 +309,13 @@
       const ta = $('#studio-textarea');
       if (ta) {
         const summary = state.allEntries
+          .filter((x) => !x.isPrivate)
           .slice(0, 10)
           .map((x) => `- **${x.date}** ${x.title}（${window.ViewsJournal.getMood(x.mood).label}）`)
           .join('\n');
-        ta.value += `\n\n### 近期日记索引\n${summary || '- 暂无近期日记'}\n`;
+        ta.value += `\n\n### 近期公开日记索引\n${summary || '- 暂无近期公开日记'}\n`;
         ta.dispatchEvent(new Event('input'));
-        toast('已将近期日记提要插入正文');
+        toast('已插入近期公开日记提要');
       }
       return;
     }
@@ -407,26 +429,30 @@
     else if (e.target.id === 'journal-time-filter') { state.filters.timeScope = e.target.value; render(); }
     else if (e.target.id === 'heatmap-year-select') { state.heatmapYear = e.target.value; render(); }
     else if (e.target.id === 'studio-image-upload' && e.target.files?.[0]) {
-      const file = e.target.files[0];
-      try {
-        toast('正在上传图片…');
-        const { url } = await window.GitHubStore.uploadImage(state.auth, file);
-        const ta = $('#studio-textarea');
-        if (ta) {
-          ta.value += `\n![${file.name}](${url})\n`;
-          ta.dispatchEvent(new Event('input'));
-        }
-        toast('图片已插入正文', 'success');
-      } catch (err) {
-        toast(`图片上传失败：${err.message}`, 'error');
+      const input = e.target;
+      const file = input.files[0];
+      input.value = '';
+      const form = input.closest('#entry-studio-form, #review-studio-form');
+      const ta = form?.querySelector('#studio-textarea');
+      if (!ta || studioSaving || !state.auth) return;
+      if (form.elements.isPrivate?.checked) {
+        toast('私密日记不支持上传图片。未上传任何文件。', 'error');
+        return;
       }
-      e.target.value = '';
+      const images = draftImages.get(form) || [];
+      const marker = `【待上传图片 ${++nextDraftImageId}】`;
+      images.push({ marker, file });
+      draftImages.set(form, images);
+      ta.value += `\n${marker}\n`;
+      ta.dispatchEvent(new Event('input'));
+      toast('图片已暂存，保存公开内容时才会上传。');
     }
   });
 
   // Form submissions
   document.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (studioSaving) return;
     const form = e.target;
     const fd = new FormData(form);
 
@@ -454,6 +480,8 @@
     }
 
     if (form.id === 'entry-studio-form') {
+      studioSaving = true;
+      form.inert = true;
       const btn = $('#studio-save-btn');
       btn.disabled = true;
       btn.textContent = '同步中…';
@@ -473,7 +501,7 @@
           weather: String(fd.get('weather') || '').trim(),
           tags: String(fd.get('tags') || '').split(/[,，]/).map((s) => s.trim()).filter(Boolean),
           pinned: fd.get('pinned') === 'on',
-          content: String(fd.get('content')),
+          content: await resolveDraftImages(form, String(fd.get('content')), isPrivate),
           createdAt: existing?.createdAt || nowIso,
           updatedAt: nowIso
         };
@@ -512,11 +540,16 @@
         toast(err.message, 'error');
         btn.disabled = false;
         btn.textContent = '保存并同步';
+      } finally {
+        form.inert = false;
+        studioSaving = false;
       }
       return;
     }
 
     if (form.id === 'review-studio-form') {
+      studioSaving = true;
+      form.inert = true;
       const btn = $('#studio-save-btn');
       btn.disabled = true;
       btn.textContent = '同步中…';
@@ -537,7 +570,7 @@
             mindset: Number(fd.get('score_mindset') || 4),
             output: Number(fd.get('score_output') || 4)
           },
-          content: String(fd.get('content')),
+          content: await resolveDraftImages(form, String(fd.get('content')), false),
           createdAt: existing?.createdAt || nowIso,
           updatedAt: nowIso
         };
@@ -551,6 +584,9 @@
         toast(err.message, 'error');
         btn.disabled = false;
         btn.textContent = '保存并同步';
+      } finally {
+        form.inert = false;
+        studioSaving = false;
       }
       return;
     }
@@ -612,6 +648,7 @@
 
   // Keyboard shortcuts: Ctrl+S inside studio, Esc to close modal
   document.addEventListener('keydown', (e) => {
+    if (studioSaving) return;
     if (e.key === 'Escape') closeModal();
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       const studioForm = $('#entry-studio-form') || $('#review-studio-form');
